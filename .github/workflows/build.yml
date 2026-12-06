@@ -8,26 +8,39 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    timeout-minutes: 40
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Extract project
-        run: unzip bamboo-seller.zip
+      - name: Install Gradle 8.8
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.8
+
+      - name: Extract project ZIP
+        run: unzip -o bamboo-seller.zip
 
       - name: Build mod
-        working-directory: bamboo-seller
-        run: |
-          gradle wrapper --gradle-version 8.8
-          chmod +x gradlew
-          ./gradlew build --no-daemon
+        run: gradle -p bamboo-seller build --no-daemon --stacktrace
 
-      - name: Upload JAR
+      - name: Upload build logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bamboo-seller-jar
+          name: bamboo-seller-build-logs
+          path: bamboo-seller/build/reports/
+
+      - name: Upload mod JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bamboo-Seller-1.21
           path: bamboo-seller/build/libs/*.jar
